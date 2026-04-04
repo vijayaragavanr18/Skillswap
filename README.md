@@ -1,91 +1,73 @@
-# SkillSwap - Time-Based Skill Exchange Platform
+# SkillSwap — Time-Based Skill Exchange Platform (JavaFX Edition)
 
 ## 📋 Overview
-SkillSwap is a Java console application that enables users to exchange skills using **time credits** instead of money. The core philosophy: *"1 hour of anyone's time = 1 hour of everyone's time."*
+SkillSwap is a high-performance **JavaFX Desktop Application** that enables users to exchange skills using **time credits** instead of money. The core philosophy: *"1 hour of anyone's time = 1 hour of everyone's time."* 
+
+This version has been migrated from a console/web-based structure into a pure, native desktop experience with a modern 3D-accelerated Dashboard.
 
 ## 🛠️ Tech Stack
-- **Language**: Java SE (no frameworks)
-- **Database**: PostgreSQL with JDBC
-- **Architecture**: DAO Pattern, Singleton, Service Layer
-- **Concurrency**: Multithreaded background tasks
+- **Language**: Java 17 (JDK)
+- **UI Framework**: **JavaFX 21** (with 3D Dashboard)
+- **Build System**: **Apache Maven**
+- **Database**: **PostgreSQL 16** with JDBC
+- **Architecture**: DAO Pattern, Service Layer, Singleton, Native 3D Rendering
+- **Concurrency**: Multithreaded background tasks (reminders, analytics, matching)
 
-## 📦 Package Structure
+## 📦 Project Structure
 ```
-com.skillswap.exchange/
-├── models/        → Domain model classes (User, Skill, Session, etc.)
-├── dao/           → Data Access Objects (interfaces + implementations)
-├── service/       → Business logic services
-├── util/          → Utility classes (DB connection, calculators, logging)
-├── enums/         → Enums with business logic
-├── exceptions/    → Custom exception classes
-├── interfaces/    → Java interfaces for OOP contracts
-├── threads/       → Background thread classes
-└── main/          → Application entry point with console menu
+src/main/java/com/skillswap/exchange/
+├── fx/            → JavaFX Controllers, Views, and 3D Dashboard
+├── dao/           → Data Access Objects (JDBC Implementations)
+├── service/       → Business Logic Layer (SQL Aligned)
+├── models/        → Domain Entities (User, Skill, Session, etc.)
+├── util/          → DB Connection, Valdiation, Logging
+├── threads/       → Background Service Threads
+└── resources/     → config.properties, assets, and FXML
 ```
 
 ## 🚀 Setup Instructions
 
 ### Prerequisites
-- Java 17+ (JDK)
-- PostgreSQL 14+
-- PostgreSQL JDBC Driver (postgresql-42.x.x.jar)
+- **Java 17 or higher**
+- **PostgreSQL 14 or higher**
+- **Maven** (optional, a temporary version is bundled if not in path)
 
 ### 1. Database Setup
 ```bash
 # Create the database
-psql -U postgres -c "CREATE DATABASE skillswap_db;"
+psql -U postgres -c "CREATE DATABASE skillswap;"
 
-# Run the schema script
-psql -U postgres -d skillswap_db -f sql/schema.sql
+# Run the schema script (located in sql/)
+psql -U postgres -d skillswap -f sql/schema.sql
 ```
 
 ### 2. Configuration
-Edit `config.properties` with your PostgreSQL credentials:
+Edit `src/main/resources/config.properties` with your PostgreSQL credentials:
 ```properties
-db.url=jdbc:postgresql://localhost:5432/skillswap_db
-db.username=postgres
-db.password=your_password
+db.url=jdbc:postgresql://localhost:5432/skillswap
+db.username=vijay
+db.password=vijay18
 ```
 
-### 3. Compile & Run
+### 3. Build & Run
+The project uses the `javafx-maven-plugin` for seamless execution:
 ```bash
-# Compile (ensure PostgreSQL JDBC driver is in lib/)
-javac -cp "lib/*" -d out $(find src -name "*.java")
+# Clean and compile
+mvn clean compile
 
-# Run
-java -cp "out:lib/*" com.skillswap.exchange.main.SkillSwapApp
+# Launch the Application
+mvn javafx:run
 ```
 
-## 🎯 Features
-- **User Management**: Register, login, profile management
-- **Skill Offerings**: Create and browse skill offerings
-- **Service Requests**: Post and match learning/service requests
-- **Booking System**: Conflict-free session booking with synchronized methods
-- **Time Wallet**: Earn and spend time credits with transaction management
-- **Trust System**: Trust scores based on ratings, endorsements, completion rate
-- **Matching Algorithm**: Intelligent provider-request matching
-- **Community**: Skill circles, events, discussions
-- **Dispute Resolution**: Mediated dispute handling
-- **Background Threads**: Reminders, expiry checks, analytics
+## 🎯 Key Features
+- **3D Dashboard**: Real-time visualization of your skill exchange activity.
+- **Time Wallet**: Managed credit system for seamless value exchange.
+- **Skill Discovery**: Advanced matching algorithms for finding the right mentors.
+- **Community Hub**: Success stories, skill circles, and discussion forums.
+- **Trust Score**: Native trust calculation based on real user interactions.
 
 ## 📊 Database Schema
-26 tables including: users, time_wallets, skills, user_skills, skill_offerings,
-availability_slots, service_requests, bookings, sessions, transactions, reviews,
-endorsements, badges, user_badges, trust_scores, disputes, skill_circles,
-circle_members, community_events, event_participants, discussions, success_stories,
-notifications, user_analytics, skill_analytics, system_settings.
-
-## 🧪 OOP Concepts Demonstrated
-1. **Inheritance** - 4-level hierarchies (User, Skill, Transaction, Exchange)
-2. **Polymorphism** - Method overriding & overloading
-3. **Abstraction** - Abstract classes & interfaces
-4. **Encapsulation** - Private fields with validated getters/setters
-5. **Interfaces** - Multiple implementation (Exchangeable, Bookable, Ratable, etc.)
-6. **Collections** - HashMap, TreeMap, HashSet, ArrayList, LinkedList, PriorityQueue, TreeSet, Stack, LinkedHashMap
-7. **Multithreading** - 5 daemon threads with synchronized methods
-8. **Exception Handling** - 8+ custom exceptions, try-with-resources
-9. **Enums** - With constructors, fields, and business logic methods
-10. **Design Patterns** - Singleton (DBConnection), DAO, Template Method
+The system utilizes a comprehensive **26-table schema** in PostgreSQL, fully synchronized with the DAO layer for persistent storage and auditing.
 
 ## 📝 License
 Educational project - All rights reserved.
