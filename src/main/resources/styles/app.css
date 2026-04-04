@@ -1,0 +1,49 @@
+.root {
+    -fx-font-family: 'Segoe UI', system;
+}
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: #0D0F1A;
+}
+.tab-pane .tab {
+    -fx-background-color: #12152A;
+    -fx-text-fill: #888;
+    -fx-background-radius: 8 8 0 0;
+}
+.tab-pane .tab:selected {
+    -fx-background-color: #FF6B35;
+    -fx-text-fill: white;
+}
+.tab-pane .tab-content-area {
+    -fx-background-color: #0D0F1A;
+}
+.scroll-bar {
+    -fx-background-color: #0D0F1A;
+}
+.scroll-bar .thumb {
+    -fx-background-color: #2A2D50;
+    -fx-background-radius: 4;
+}
+.table-view {
+    -fx-background-color: #12152A;
+    -fx-table-cell-border-color: transparent;
+}
+.table-view .column-header-background {
+    -fx-background-color: #1A1D2E;
+}
+.table-view .column-header .label {
+    -fx-text-fill: #888;
+    -fx-font-size: 12px;
+}
+.table-row-cell {
+    -fx-background-color: #12152A;
+    -fx-text-fill: white;
+}
+.table-row-cell:odd {
+    -fx-background-color: #0F1220;
+}
+.table-row-cell:selected {
+    -fx-background-color: #FF6B35;
+}
+.table-row-cell .table-cell {
+    -fx-text-fill: #CCC;
+}

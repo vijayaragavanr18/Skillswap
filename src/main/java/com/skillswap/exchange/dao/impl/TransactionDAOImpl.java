@@ -28,8 +28,8 @@ public class TransactionDAOImpl implements TransactionDAO {
     @Override
     public void createTransaction(Transaction transaction) throws SQLException {
         String sql = "INSERT INTO transactions (wallet_id, transaction_type, amount, balance_before, " +
-                     "balance_after, related_session_id, related_user_id, description) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING transaction_id";
+                     "balance_after, related_session_id, related_user_id, description, transaction_date) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW()) RETURNING transaction_id";
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
             pstmt.setInt(1, transaction.getWalletId());
             pstmt.setString(2, transaction.getTransactionType().name());
@@ -72,7 +72,7 @@ public class TransactionDAOImpl implements TransactionDAO {
 
     @Override
     public List<Transaction> getTransactionsByWallet(int walletId) throws SQLException {
-        String sql = "SELECT * FROM transactions WHERE wallet_id = ? ORDER BY timestamp DESC";
+        String sql = "SELECT * FROM transactions WHERE wallet_id = ? ORDER BY transaction_date DESC";
         List<Transaction> transactions = new ArrayList<>();
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
             pstmt.setInt(1, walletId);
@@ -86,7 +86,7 @@ public class TransactionDAOImpl implements TransactionDAO {
 
     @Override
     public List<Transaction> getTransactionsByType(TransactionType type) throws SQLException {
-        String sql = "SELECT * FROM transactions WHERE transaction_type = ? ORDER BY timestamp DESC";
+        String sql = "SELECT * FROM transactions WHERE transaction_type = ? ORDER BY transaction_date DESC";
         List<Transaction> transactions = new ArrayList<>();
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
             pstmt.setString(1, type.name());
@@ -155,7 +155,7 @@ public class TransactionDAOImpl implements TransactionDAO {
         }
 
         transaction.setDescription(rs.getString("description"));
-        transaction.setTimestamp(rs.getTimestamp("timestamp"));
+        transaction.setTimestamp(rs.getTimestamp("transaction_date"));
         return transaction;
     }
 }

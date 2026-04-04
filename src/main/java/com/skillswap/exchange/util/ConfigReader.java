@@ -1,6 +1,6 @@
 package com.skillswap.exchange.util;
 
-import java.io.FileInputStream;
+import java.io.InputStream;
 import java.io.IOException;
 import java.util.Properties;
 
@@ -13,10 +13,14 @@ public class ConfigReader {
 
     static {
         properties = new Properties();
-        try (FileInputStream fis = new FileInputStream(CONFIG_FILE)) {
-            properties.load(fis);
-            LoggerUtil.info("Configuration loaded successfully from " + CONFIG_FILE);
-        } catch (IOException e) {
+        try (InputStream is = ConfigReader.class.getClassLoader().getResourceAsStream(CONFIG_FILE)) {
+            if (is != null) {
+                properties.load(is);
+                LoggerUtil.info("Configuration loaded successfully from classpath: " + CONFIG_FILE);
+            } else {
+                throw new IOException("File not found in classpath: " + CONFIG_FILE);
+            }
+        } catch (Exception e) {
             LoggerUtil.error("Failed to load configuration file: " + CONFIG_FILE, e);
             // Set defaults
             properties.setProperty("db.url", "jdbc:postgresql://localhost:5432/skillswap_db");

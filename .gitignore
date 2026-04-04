@@ -1,17 +1,3 @@
-# Compiled output
-out/
-*.class
-
-# Logs
+target/
 *.log
-
-# IDE
 .idea/
-*.iml
-.vscode/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db

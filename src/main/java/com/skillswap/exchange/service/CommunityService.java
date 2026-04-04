@@ -13,7 +13,7 @@ public class CommunityService {
     // ── Skill Circles ──────────────────────────────────────────────────
 
     public void createSkillCircle(String name, String description, String category, int createdBy) {
-        String sql = "INSERT INTO skill_circles (name, description, category, created_by, created_at) " +
+        String sql = "INSERT INTO skill_circles (circle_name, description, skill_category, creator_id, created_date) " +
                      "VALUES (?, ?, ?, ?, NOW())";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -33,7 +33,7 @@ public class CommunityService {
         if (role == null || role.isEmpty()) {
             role = "MEMBER";
         }
-        String sql = "INSERT INTO circle_members (circle_id, user_id, role, joined_at) " +
+        String sql = "INSERT INTO circle_members (circle_id, user_id, role, joined_date) " +
                      "VALUES (?, ?, ?, NOW())";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -50,19 +50,19 @@ public class CommunityService {
 
     public List<String[]> getSkillCircles() {
         List<String[]> circles = new ArrayList<>();
-        String sql = "SELECT id, name, description, category, created_by, created_at FROM skill_circles " +
-                     "ORDER BY created_at DESC";
+        String sql = "SELECT circle_id, circle_name, description, skill_category, creator_id, created_date FROM skill_circles " +
+                     "ORDER BY created_date DESC";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 circles.add(new String[]{
-                    String.valueOf(rs.getInt("id")),
-                    rs.getString("name"),
+                    String.valueOf(rs.getInt("circle_id")),
+                    rs.getString("circle_name"),
                     rs.getString("description"),
-                    rs.getString("category"),
-                    String.valueOf(rs.getInt("created_by")),
-                    rs.getString("created_at")
+                    rs.getString("skill_category"),
+                    String.valueOf(rs.getInt("creator_id")),
+                    rs.getString("created_date")
                 });
             }
             LoggerUtil.logInfo("Retrieved " + circles.size() + " skill circles");
@@ -75,22 +75,22 @@ public class CommunityService {
 
     public List<String[]> getCircleMembers(int circleId) {
         List<String[]> members = new ArrayList<>();
-        String sql = "SELECT cm.id, u.first_name || ' ' || u.last_name AS member_name, " +
-                     "cm.role, cm.joined_at " +
+        String sql = "SELECT cm.membership_id, u.full_name AS member_name, " +
+                     "cm.role, cm.joined_date " +
                      "FROM circle_members cm " +
-                     "JOIN users u ON cm.user_id = u.id " +
+                     "JOIN users u ON cm.user_id = u.user_id " +
                      "WHERE cm.circle_id = ? " +
-                     "ORDER BY cm.joined_at";
+                     "ORDER BY cm.joined_date";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, circleId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     members.add(new String[]{
-                        String.valueOf(rs.getInt("id")),
+                        String.valueOf(rs.getInt("membership_id")),
                         rs.getString("member_name"),
                         rs.getString("role"),
-                        rs.getString("joined_at")
+                        rs.getString("joined_date")
                     });
                 }
             }
@@ -106,8 +106,8 @@ public class CommunityService {
 
     public void createEvent(String title, String description, int organizerId,
                             Timestamp eventDate, String location, int maxParticipants) {
-        String sql = "INSERT INTO community_events (title, description, organizer_id, event_date, " +
-                     "location, max_participants, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())";
+        String sql = "INSERT INTO community_events (event_name, description, organizer_id, event_date, " +
+                     "location, max_participants, created_date) VALUES (?, ?, ?, ?, ?, ?, NOW())";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, title);
@@ -125,7 +125,7 @@ public class CommunityService {
     }
 
     public void joinEvent(int eventId, int userId) {
-        String sql = "INSERT INTO event_participants (event_id, user_id, joined_at) " +
+        String sql = "INSERT INTO event_participants (event_id, user_id, registered_date) " +
                      "VALUES (?, ?, NOW())";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -141,15 +141,15 @@ public class CommunityService {
 
     public List<String[]> getUpcomingEvents() {
         List<String[]> events = new ArrayList<>();
-        String sql = "SELECT id, title, description, organizer_id, event_date, location, max_participants " +
+        String sql = "SELECT event_id, event_name, description, organizer_id, event_date, location, max_participants " +
                      "FROM community_events WHERE event_date > NOW() ORDER BY event_date ASC";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 events.add(new String[]{
-                    String.valueOf(rs.getInt("id")),
-                    rs.getString("title"),
+                    String.valueOf(rs.getInt("event_id")),
+                    rs.getString("event_name"),
                     rs.getString("description"),
                     String.valueOf(rs.getInt("organizer_id")),
                     rs.getString("event_date"),
@@ -168,7 +168,7 @@ public class CommunityService {
     // ── Discussions ────────────────────────────────────────────────────
 
     public void createDiscussion(int circleId, int authorId, String title, String content) {
-        String sql = "INSERT INTO discussions (circle_id, author_id, title, content, created_at) " +
+        String sql = "INSERT INTO discussions (circle_id, user_id, title, content, created_date) " +
                      "VALUES (?, ?, ?, ?, NOW())";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -186,23 +186,23 @@ public class CommunityService {
 
     public List<String[]> getDiscussions(int circleId) {
         List<String[]> discussions = new ArrayList<>();
-        String sql = "SELECT d.id, d.title, d.content, " +
-                     "u.first_name || ' ' || u.last_name AS author_name, d.created_at " +
+        String sql = "SELECT d.discussion_id, d.title, d.content, " +
+                     "u.full_name AS author_name, d.created_date " +
                      "FROM discussions d " +
-                     "JOIN users u ON d.author_id = u.id " +
+                     "JOIN users u ON d.user_id = u.user_id " +
                      "WHERE d.circle_id = ? " +
-                     "ORDER BY d.created_at DESC";
+                     "ORDER BY d.created_date DESC";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, circleId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     discussions.add(new String[]{
-                        String.valueOf(rs.getInt("id")),
+                        String.valueOf(rs.getInt("discussion_id")),
                         rs.getString("title"),
                         rs.getString("content"),
                         rs.getString("author_name"),
-                        rs.getString("created_at")
+                        rs.getString("created_date")
                     });
                 }
             }
@@ -217,7 +217,7 @@ public class CommunityService {
     // ── Success Stories ────────────────────────────────────────────────
 
     public void shareSuccessStory(int userId, int sessionId, String title, String story) {
-        String sql = "INSERT INTO success_stories (user_id, session_id, title, story, created_at) " +
+        String sql = "INSERT INTO success_stories (user_id, session_id, title, story_text, created_date) " +
                      "VALUES (?, ?, ?, ?, NOW())";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -235,23 +235,23 @@ public class CommunityService {
 
     public List<String[]> getSuccessStories() {
         List<String[]> stories = new ArrayList<>();
-        String sql = "SELECT ss.id, ss.title, ss.story, " +
-                     "u.first_name || ' ' || u.last_name AS author_name, " +
-                     "ss.session_id, ss.created_at " +
+        String sql = "SELECT ss.story_id, ss.title, ss.story_text, " +
+                     "u.full_name AS author_name, " +
+                     "ss.session_id, ss.created_date " +
                      "FROM success_stories ss " +
-                     "JOIN users u ON ss.user_id = u.id " +
-                     "ORDER BY ss.created_at DESC";
+                     "JOIN users u ON ss.user_id = u.user_id " +
+                     "ORDER BY ss.created_date DESC";
         try (Connection conn = DBConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 stories.add(new String[]{
-                    String.valueOf(rs.getInt("id")),
+                    String.valueOf(rs.getInt("story_id")),
                     rs.getString("title"),
-                    rs.getString("story"),
+                    rs.getString("story_text"),
                     rs.getString("author_name"),
                     String.valueOf(rs.getInt("session_id")),
-                    rs.getString("created_at")
+                    rs.getString("created_date")
                 });
             }
             LoggerUtil.logInfo("Retrieved " + stories.size() + " success stories");

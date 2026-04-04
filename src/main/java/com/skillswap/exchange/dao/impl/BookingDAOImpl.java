@@ -21,12 +21,12 @@ public class BookingDAOImpl implements BookingDAO {
 
     @Override
     public void createBooking(Booking booking) throws SQLException {
-        String sql = "INSERT INTO bookings (offering_id, requester_id, request_id, booking_date, " +
+        String sql = "INSERT INTO bookings (offering_id, seeker_id, request_id, booking_date, " +
                      "start_time, end_time, duration_minutes, location, meeting_link, status) " +
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING booking_id";
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
             pstmt.setInt(1, booking.getOfferingId());
-            pstmt.setInt(2, booking.getRequesterId());
+            pstmt.setInt(2, booking.getSeekerId());
             if (booking.getRequestId() != null) {
                 pstmt.setInt(3, booking.getRequestId());
             } else {
@@ -45,7 +45,7 @@ public class BookingDAOImpl implements BookingDAO {
                 booking.setBookingId(rs.getInt("booking_id"));
             }
             LoggerUtil.info("Booking created: ID " + booking.getBookingId()
-                    + " (Offering: " + booking.getOfferingId() + ", Requester: " + booking.getRequesterId() + ")");
+                    + " (Offering: " + booking.getOfferingId() + ", Seeker: " + booking.getSeekerId() + ")");
         }
     }
 
@@ -64,7 +64,7 @@ public class BookingDAOImpl implements BookingDAO {
 
     @Override
     public List<Booking> getBookingsByUser(int userId) throws SQLException {
-        String sql = "SELECT b.*, so.provider_id FROM bookings b LEFT JOIN skill_offerings so ON b.offering_id = so.offering_id WHERE b.requester_id = ? ORDER BY b.booking_date DESC, b.start_time DESC";
+        String sql = "SELECT b.*, so.provider_id FROM bookings b LEFT JOIN skill_offerings so ON b.offering_id = so.offering_id WHERE b.seeker_id = ? ORDER BY b.booking_date DESC, b.start_time DESC";
         List<Booking> bookings = new ArrayList<>();
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
@@ -132,7 +132,7 @@ public class BookingDAOImpl implements BookingDAO {
     }
 
     public List<Booking> getUpcomingBookings(int userId) throws SQLException {
-        String sql = "SELECT b.*, so.provider_id FROM bookings b LEFT JOIN skill_offerings so ON b.offering_id = so.offering_id WHERE b.requester_id = ? AND b.booking_date >= CURRENT_DATE AND b.status != 'CANCELLED' ORDER BY b.booking_date, b.start_time";
+        String sql = "SELECT b.*, so.provider_id FROM bookings b LEFT JOIN skill_offerings so ON b.offering_id = so.offering_id WHERE b.seeker_id = ? AND b.booking_date >= CURRENT_DATE AND b.status != 'CANCELLED' ORDER BY b.booking_date, b.start_time";
         List<Booking> bookings = new ArrayList<>();
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
@@ -145,7 +145,7 @@ public class BookingDAOImpl implements BookingDAO {
     }
 
     public boolean isUserSlotAvailable(int userId, java.sql.Date bookingDate, java.sql.Time startTime, java.sql.Time endTime) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM bookings WHERE requester_id = ? AND booking_date = ? AND start_time = ? AND status != 'CANCELLED'";
+        String sql = "SELECT COUNT(*) FROM bookings WHERE seeker_id = ? AND booking_date = ? AND start_time = ? AND status != 'CANCELLED'";
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
             pstmt.setDate(2, bookingDate);
@@ -161,7 +161,6 @@ public class BookingDAOImpl implements BookingDAO {
     private Booking mapResultSetWithProvider(ResultSet rs) throws SQLException {
         Booking booking = mapResultSet(rs);
         try { booking.setProviderId(rs.getInt("provider_id")); } catch (SQLException e) {}
-        booking.setSeekerId(booking.getRequesterId());
         return booking;
     }
 
@@ -172,7 +171,7 @@ public class BookingDAOImpl implements BookingDAO {
         Booking booking = new Booking();
         booking.setBookingId(rs.getInt("booking_id"));
         booking.setOfferingId(rs.getInt("offering_id"));
-        booking.setRequesterId(rs.getInt("requester_id"));
+        booking.setSeekerId(rs.getInt("seeker_id"));
         int requestId = rs.getInt("request_id");
         if (!rs.wasNull()) {
             booking.setRequestId(requestId);
@@ -184,7 +183,7 @@ public class BookingDAOImpl implements BookingDAO {
         booking.setLocation(rs.getString("location"));
         booking.setMeetingLink(rs.getString("meeting_link"));
         booking.setStatus(rs.getString("status"));
-        booking.setCreatedTimestamp(rs.getTimestamp("created_timestamp"));
+        booking.setCreatedTimestamp(rs.getTimestamp("created_date"));
         booking.setConfirmedTimestamp(rs.getTimestamp("confirmed_timestamp"));
         return booking;
     }

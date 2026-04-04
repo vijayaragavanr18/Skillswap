@@ -215,7 +215,7 @@ public class MatchingService {
             return providerRatingCache.get(providerId);
         }
         double rating = 3.0; // default
-        String sql = "SELECT AVG(rating) as avg_rating FROM reviews WHERE reviewed_user_id = ?";
+        String sql = "SELECT AVG(rating) as avg_rating FROM reviews WHERE reviewee_id = ?";
         try {
             Connection conn = DBConnection.getInstance().getConnection();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -233,14 +233,14 @@ public class MatchingService {
     }
 
     private double getProviderTrustScore(int providerId) {
-        String sql = "SELECT overall_score FROM trust_scores WHERE user_id = ?";
+        String sql = "SELECT trust_score FROM user_trust_score WHERE user_id = ?";
         try {
             Connection conn = DBConnection.getInstance().getConnection();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setInt(1, providerId);
                 ResultSet rs = pstmt.executeQuery();
                 if (rs.next()) {
-                    return rs.getDouble("overall_score");
+                    return rs.getDouble("trust_score");
                 }
             }
         } catch (SQLException e) {
@@ -250,17 +250,17 @@ public class MatchingService {
     }
 
     private double getProviderCompletionRate(int providerId) {
-        String sql = "SELECT sessions_completed, sessions_cancelled FROM user_analytics WHERE user_id = ?";
+        String sql = "SELECT sessions_conducted, sessions_attended FROM user_analytics WHERE user_id = ?";
         try {
             Connection conn = DBConnection.getInstance().getConnection();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setInt(1, providerId);
                 ResultSet rs = pstmt.executeQuery();
                 if (rs.next()) {
-                    int completed = rs.getInt("sessions_completed");
-                    int cancelled = rs.getInt("sessions_cancelled");
-                    int total = completed + cancelled;
-                    return total > 0 ? (double) completed / total * 100.0 : 100.0;
+                    int conducted = rs.getInt("sessions_conducted");
+                    int attended = rs.getInt("sessions_attended");
+                    int total = conducted + attended;
+                    return total > 0 ? (double) conducted / total * 100.0 : 100.0;
                 }
             }
         } catch (SQLException e) {

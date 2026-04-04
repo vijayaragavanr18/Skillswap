@@ -23,13 +23,13 @@ public class TimeWalletService {
      * Get wallet balance for a user.
      */
     public double getBalance(int userId) throws SQLException {
-        String sql = "SELECT current_balance FROM time_wallets WHERE user_id = ?";
+        String sql = "SELECT credit_balance FROM time_wallets WHERE user_id = ?";
         Connection conn = DBConnection.getInstance().getConnection();
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
             ResultSet rs = pstmt.executeQuery();
             if (rs.next()) {
-                return rs.getDouble("current_balance");
+                return rs.getDouble("credit_balance");
             }
         }
         return 0.0;
@@ -40,17 +40,17 @@ public class TimeWalletService {
      * Returns: [currentBalance, totalEarned, totalSpent, lifetimeEarnings].
      */
     public double[] getWalletDetails(int userId) throws SQLException {
-        String sql = "SELECT current_balance, total_earned, total_spent, lifetime_earnings FROM time_wallets WHERE user_id = ?";
+        String sql = "SELECT credit_balance, lifetime_earned, lifetime_spent FROM time_wallets WHERE user_id = ?";
         Connection conn = DBConnection.getInstance().getConnection();
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
             ResultSet rs = pstmt.executeQuery();
             if (rs.next()) {
                 return new double[]{
-                    rs.getDouble("current_balance"),
-                    rs.getDouble("total_earned"),
-                    rs.getDouble("total_spent"),
-                    rs.getDouble("lifetime_earnings")
+                    rs.getDouble("credit_balance"),
+                    rs.getDouble("lifetime_earned"),
+                    rs.getDouble("lifetime_spent"),
+                    0 // placeholder for deprecated balance
                 };
             }
         }
@@ -80,12 +80,12 @@ public class TimeWalletService {
 
             // 1. Check sender balance
             double senderBalance = 0;
-            String balanceSql = "SELECT current_balance FROM time_wallets WHERE user_id = ? FOR UPDATE";
+            String balanceSql = "SELECT credit_balance FROM time_wallets WHERE user_id = ? FOR UPDATE";
             try (PreparedStatement pstmt = conn.prepareStatement(balanceSql)) {
                 pstmt.setInt(1, fromUserId);
                 ResultSet rs = pstmt.executeQuery();
                 if (rs.next()) {
-                    senderBalance = rs.getDouble("current_balance");
+                    senderBalance = rs.getDouble("credit_balance");
                 } else {
                     throw new TransferFailedException("Sender wallet not found");
                 }
@@ -97,8 +97,8 @@ public class TimeWalletService {
             }
 
             // 2. Debit sender
-            String debitSql = "UPDATE time_wallets SET current_balance = current_balance - ?, " +
-                              "total_spent = total_spent + ? WHERE user_id = ?";
+            String debitSql = "UPDATE time_wallets SET credit_balance = credit_balance - ?, " +
+                              "lifetime_spent = lifetime_spent + ? WHERE user_id = ?";
             try (PreparedStatement pstmt = conn.prepareStatement(debitSql)) {
                 pstmt.setDouble(1, amount);
                 pstmt.setDouble(2, amount);
@@ -107,8 +107,8 @@ public class TimeWalletService {
             }
 
             // 3. Credit receiver
-            String creditSql = "UPDATE time_wallets SET current_balance = current_balance + ?, " +
-                               "total_earned = total_earned + ? WHERE user_id = ?";
+            String creditSql = "UPDATE time_wallets SET credit_balance = credit_balance + ?, " +
+                               "lifetime_earned = lifetime_earned + ? WHERE user_id = ?";
             try (PreparedStatement pstmt = conn.prepareStatement(creditSql)) {
                 pstmt.setDouble(1, amount);
                 pstmt.setDouble(2, amount);
@@ -167,8 +167,8 @@ public class TimeWalletService {
         Connection conn = DBConnection.getInstance().getConnection();
         conn.setAutoCommit(false);
         try {
-            String sql = "UPDATE time_wallets SET current_balance = current_balance + ?, " +
-                         "total_earned = total_earned + ? WHERE user_id = ?";
+            String sql = "UPDATE time_wallets SET credit_balance = credit_balance + ?, " +
+                         "lifetime_earned = lifetime_earned + ? WHERE user_id = ?";
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setDouble(1, amount);
                 pstmt.setDouble(2, amount);
@@ -201,9 +201,9 @@ public class TimeWalletService {
      */
     public List<String[]> getTransactionHistory(int userId) {
         List<String[]> history = new ArrayList<>();
-        String sql = "SELECT t.transaction_id, t.transaction_type, t.amount, t.description, t.transaction_date " +
+        String sql = "SELECT t.transaction_id, t.transaction_type, t.amount, t.description, t.timestamp " +
                      "FROM transactions t JOIN time_wallets w ON t.wallet_id = w.wallet_id " +
-                     "WHERE w.user_id = ? ORDER BY t.transaction_date DESC LIMIT 20";
+                     "WHERE w.user_id = ? ORDER BY t.timestamp DESC LIMIT 20";
         try {
             Connection conn = DBConnection.getInstance().getConnection();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -215,7 +215,7 @@ public class TimeWalletService {
                         rs.getString("transaction_type"),
                         String.valueOf(rs.getDouble("amount")),
                         rs.getString("description"),
-                        rs.getTimestamp("transaction_date").toString()
+                        rs.getTimestamp("timestamp").toString()
                     });
                 }
             }

@@ -93,8 +93,8 @@ public class SessionService {
             sessionDAO.updateSession(session);
 
             // 4. Debit seeker's wallet
-            String debitSql = "UPDATE time_wallets SET current_balance = current_balance - ?, " +
-                              "total_spent = total_spent + ? WHERE user_id = ? AND current_balance >= ?";
+            String debitSql = "UPDATE time_wallets SET credit_balance = credit_balance - ?, " +
+                              "lifetime_spent = lifetime_spent + ? WHERE user_id = ? AND credit_balance >= ?";
             try (PreparedStatement pstmt = conn.prepareStatement(debitSql)) {
                 pstmt.setDouble(1, creditsEarned);
                 pstmt.setDouble(2, creditsEarned);
@@ -107,8 +107,8 @@ public class SessionService {
             }
 
             // 5. Credit provider's wallet
-            String creditSql = "UPDATE time_wallets SET current_balance = current_balance + ?, " +
-                               "total_earned = total_earned + ? WHERE user_id = ?";
+            String creditSql = "UPDATE time_wallets SET credit_balance = credit_balance + ?, " +
+                               "lifetime_earned = lifetime_earned + ? WHERE user_id = ?";
             try (PreparedStatement pstmt = conn.prepareStatement(creditSql)) {
                 pstmt.setDouble(1, creditsEarned);
                 pstmt.setDouble(2, creditsEarned);
@@ -146,16 +146,20 @@ public class SessionService {
             }
 
             // 9. Update analytics
-            String analyticsSql = "UPDATE user_analytics SET sessions_completed = sessions_completed + 1 WHERE user_id IN (?, ?)";
+            String analyticsSql = "UPDATE user_analytics SET sessions_conducted = sessions_conducted + 1 WHERE user_id = ?";
             try (PreparedStatement pstmt = conn.prepareStatement(analyticsSql)) {
                 pstmt.setInt(1, session.getProviderId());
-                pstmt.setInt(2, session.getSeekerId());
+                pstmt.executeUpdate();
+            }
+            String seekerAnalyticsSql = "UPDATE user_analytics SET sessions_attended = sessions_attended + 1 WHERE user_id = ?";
+            try (PreparedStatement pstmt = conn.prepareStatement(seekerAnalyticsSql)) {
+                pstmt.setInt(1, session.getSeekerId());
                 pstmt.executeUpdate();
             }
 
             // 10. Save review if rating provided
             if (rating > 0) {
-                String reviewSql = "INSERT INTO reviews (session_id, reviewer_id, reviewed_user_id, rating, feedback) " +
+                String reviewSql = "INSERT INTO reviews (session_id, reviewer_id, reviewee_id, rating, review_text) " +
                                    "VALUES (?, ?, ?, ?, ?)";
                 try (PreparedStatement pstmt = conn.prepareStatement(reviewSql)) {
                     pstmt.setInt(1, sessionId);
@@ -206,8 +210,8 @@ public class SessionService {
         session.setStatus(SessionStatus.CANCELLED);
         sessionDAO.updateSession(session);
 
-        // Update analytics
-        String sql = "UPDATE user_analytics SET sessions_cancelled = sessions_cancelled + 1 WHERE user_id IN (?, ?)";
+        // Update analytics (placeholder as sessions_cancelled doesn't exist in schema)
+        String sql = "UPDATE user_analytics SET last_updated = NOW() WHERE user_id IN (?, ?)";
         Connection conn = DBConnection.getInstance().getConnection();
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, session.getProviderId());

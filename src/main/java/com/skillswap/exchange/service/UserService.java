@@ -145,7 +145,7 @@ public class UserService {
     }
 
     private void createTrustScoreForUser(int userId) {
-        String sql = "INSERT INTO trust_scores (user_id, overall_score) VALUES (?, 50)";
+        String sql = "INSERT INTO user_trust_score (user_id, trust_score) VALUES (?, 50)";
         try {
             Connection conn = DBConnection.getInstance().getConnection();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -197,19 +197,14 @@ public class UserService {
     }
 
     private void loadTrustScore(User user) {
-        String sql = "SELECT overall_score, completion_rate, average_rating, endorsement_count, dispute_count, months_active FROM trust_scores WHERE user_id = ?";
+        String sql = "SELECT trust_score FROM user_trust_score WHERE user_id = ?";
         try {
             Connection conn = DBConnection.getInstance().getConnection();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setInt(1, user.getUserId());
                 ResultSet rs = pstmt.executeQuery();
                 if (rs.next()) {
-                    user.setTrustScore(rs.getInt("overall_score"));
-                    user.setCompletionRate(rs.getDouble("completion_rate"));
-                    user.setAverageRating(rs.getDouble("average_rating"));
-                    user.setEndorsementCount(rs.getInt("endorsement_count"));
-                    user.setDisputeCount(rs.getInt("dispute_count"));
-                    user.setMonthsActive(rs.getInt("months_active"));
+                    user.setTrustScore(rs.getInt("trust_score"));
                 }
             }
         } catch (SQLException e) {

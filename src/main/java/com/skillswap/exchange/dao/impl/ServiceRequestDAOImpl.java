@@ -23,12 +23,12 @@ public class ServiceRequestDAOImpl implements ServiceRequestDAO {
 
     @Override
     public void createRequest(ServiceRequest request) throws SQLException {
-        String sql = "INSERT INTO service_requests (requester_id, skill_category, title, description, " +
+        String sql = "INSERT INTO service_requests (seeker_id, skill_category, title, description, " +
                      "preferred_skill_level, preferred_date, preferred_time_slot, service_mode, " +
                      "max_distance_km, urgency_score, budget_credits, status, expiry_date) " +
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING request_id";
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            pstmt.setInt(1, request.getRequesterId());
+            pstmt.setInt(1, request.getSeekerId());
             pstmt.setString(2, request.getSkillCategory());
             pstmt.setString(3, request.getTitle());
             pstmt.setString(4, request.getDescription());
@@ -65,7 +65,7 @@ public class ServiceRequestDAOImpl implements ServiceRequestDAO {
 
     @Override
     public List<ServiceRequest> getRequestsByUser(int userId) throws SQLException {
-        String sql = "SELECT * FROM service_requests WHERE requester_id = ? ORDER BY created_date DESC";
+        String sql = "SELECT * FROM service_requests WHERE seeker_id = ? ORDER BY created_date DESC";
         List<ServiceRequest> requests = new ArrayList<>();
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
@@ -164,8 +164,7 @@ public class ServiceRequestDAOImpl implements ServiceRequestDAO {
     private ServiceRequest mapResultSet(ResultSet rs) throws SQLException {
         ServiceRequest request = new ServiceRequest();
         request.setRequestId(rs.getInt("request_id"));
-        request.setRequesterId(rs.getInt("requester_id"));
-        request.setSeekerId(rs.getInt("requester_id"));
+        request.setSeekerId(rs.getInt("seeker_id"));
         request.setSkillCategory(rs.getString("skill_category"));
         request.setTitle(rs.getString("title"));
         request.setDescription(rs.getString("description"));
